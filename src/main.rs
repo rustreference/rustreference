@@ -1,5 +1,6 @@
 //! rustref: generates a cppreference-style static reference site for any Rust version.
 
+mod archive;
 mod books;
 mod catalog;
 mod check;
@@ -82,6 +83,9 @@ enum Cmd {
         /// Run the link checker on every site and fail if a link is broken
         #[arg(long)]
         check: bool,
+        /// Also pack the whole result into rustreference.tar.gz for download (linked from the About pages)
+        #[arg(long)]
+        archive: bool,
         /// Also document unstable APIs in nightly builds
         #[arg(long)]
         include_unstable: bool,
@@ -169,7 +173,7 @@ fn main() -> Result<()> {
             }
             Ok(())
         }
-        Cmd::Publish { out, also, no_editions, check, include_unstable, include_arch, no_releases } => {
+        Cmd::Publish { out, also, no_editions, check, archive, include_unstable, include_arch, no_releases } => {
             let stable = dist::resolve(&fetcher, &dist::Request::parse("stable")?, &table)?;
             let current = table.edition_of(stable.version);
             let mut wanted = vec![stable];
@@ -212,6 +216,20 @@ fn main() -> Result<()> {
                 if !ok {
                     anyhow::bail!("broken links found");
                 }
+            }
+            if archive {
+                let s = archive::write(&out)?;
+                eprintln!(
+                    "{}: {} ({} files, {} unpacked)",
+                    out.join(archive::ARCHIVE).display(),
+                    archive::human(s.bytes),
+                    s.files,
+                    archive::human(s.unpacked)
+                );
+            } else {
+                // An archive left from an earlier run would no longer match the site.
+                let _ = std::fs::remove_file(out.join(archive::ARCHIVE));
+                let _ = std::fs::remove_file(out.join("download.js"));
             }
             Ok(())
         }

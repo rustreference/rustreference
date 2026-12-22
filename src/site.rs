@@ -445,6 +445,16 @@ fn about_page(res: &Resolved, format_version: u64, cfg: &BuildConfig) -> Frame {
     body.push_str(&row("Release notes", format!("<code>RELEASES.md</code> at <code>{}</code>", esc(&res.git_ref))));
     body.push_str(&row("Unstable APIs", if cfg.include_unstable { "included".into() } else { "omitted".into() }));
     body.push_str("</tbody></table>\n");
+    // Filled in by static/search.js from ../download.js, which `rustref publish --archive`
+    // writes next to the archive; stays hidden where there is no archive.
+    body.push_str(
+        "<div id=\"rr-download\" hidden>\n<h3>Download for offline use</h3>\n\
+         <p>The whole site, with every version in the version menu, is available as one archive: \
+         <a id=\"rr-download-link\"><b>rustreference.tar.gz</b></a> (<span id=\"rr-download-size\"></span>).</p>\n\
+         <p>Unpack it anywhere, for example with <code>tar -xzf rustreference.tar.gz</code>, and open \
+         <code>rustreference/index.html</code> in a browser. It works straight from the disk, without a web server \
+         or network connection.</p>\n</div>\n",
+    );
     body.push_str(
         "<h3>How this site is made</h3>\n<p>The library pages are generated from the machine-readable output of \
          <code>rustdoc</code> for <code>core</code>, <code>alloc</code>, <code>std</code> and <code>proc_macro</code>, \

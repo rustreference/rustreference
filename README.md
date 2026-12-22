@@ -30,7 +30,10 @@ static web server.
 builds what a public site needs: the latest stable release, which `index.html` opens, plus the
 last release of every older edition (today 1.84.1 for Rust 2021, 1.55.0 for 2018 and 1.30.1
 for 2015). Add more with `--also beta`, `--also 1.75` and so on. `--check` runs the link
-checker on every site and fails if a link is broken.
+checker on every site and fails if a link is broken. `--archive` also packs the whole result
+into `rustreference.tar.gz` (about 11 MB; 150 MB unpacked) and writes `download.js` with its
+size, which the About page of every version reads to offer the download. The copy inside the
+archive has no `download.js`, so the unpacked site simply leaves the download section out.
 
 `.github/workflows/pages.yml` runs this on GitHub Actions and deploys the result to GitHub
 Pages whenever a tag starting with `v` is pushed (`git tag v1.100.1 && git push origin v1.100.1`),
@@ -100,7 +103,7 @@ rustref build <VERSION> [-o DIR] [--include-unstable] [--include-arch] [--exclud
                         [--json-dir DIR] [--docs-dir DIR] [--releases-file FILE] [--no-releases]
 rustref resolve <VERSION>    # show which artifacts a version maps to
 rustref versions             # current stable/beta/nightly and the known editions
-rustref publish [-o DIR] [--also VERSION]... [--no-editions] [--check]
+rustref publish [-o DIR] [--also VERSION]... [--no-editions] [--check] [--archive]
 rustref outdated <URL|DIR>     # is a published site behind the current stable release?
 rustref index <DIR>          # rebuild DIR's index.html, versions.html and versions.js
 rustref check <DIR> [-v]     # verify every internal link and #anchor of a generated site
@@ -149,6 +152,7 @@ Global options:
 | `src/site.rs` | build orchestration |
 | `src/check.rs` | link checker |
 | `src/versions.rs` | the multi-version index, redirect and version-menu data |
+| `src/archive.rs` | the downloadable archive of a published site |
 | `assets/` | stylesheet and search script, embedded into the binary |
 
 ## License

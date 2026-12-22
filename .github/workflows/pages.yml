@@ -97,7 +97,7 @@ jobs:
 
       - name: Generate the site
         if: steps.decide.outputs.publish == 'true'
-        run: ./target/release/rustref publish --out site --check
+        run: ./target/release/rustref publish --out site --check --archive
 
       - uses: actions/upload-pages-artifact@v3
         if: steps.decide.outputs.publish == 'true'

@@ -152,3 +152,30 @@
   };
   document.head.appendChild(s);
 })();
+
+// Download section of the About page. `rustref publish --archive` writes ../download.js
+// (archive name and sizes) next to the archive; without it the section stays hidden.
+(function () {
+  "use strict";
+  var root = window.RR_ROOT || "";
+  function mb(n) {
+    return n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.round(n / 1e3) + " kB";
+  }
+  function fill() {
+    var d = window.RR_DOWNLOAD, box = document.getElementById("rr-download");
+    if (!d || !box) return;
+    document.getElementById("rr-download-link").href = root + "../" + d.file;
+    document.getElementById("rr-download-size").textContent =
+      mb(d.bytes) + " download; " + mb(d.unpacked) + " and " + d.files.toLocaleString("en-US") + " files once unpacked";
+    box.hidden = false;
+  }
+  function start() {
+    if (!document.getElementById("rr-download")) return;
+    var s = document.createElement("script");
+    s.src = root + "../download.js";
+    s.onload = fill;
+    document.head.appendChild(s);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
