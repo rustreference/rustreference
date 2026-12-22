@@ -124,7 +124,30 @@ edition column says which edition was current; pick the last release of an editi
 documentation as it stood for that edition.</p>
 <table class="rr-grid"><thead><tr><th>Version</th><th>Release date</th><th>Newest edition</th><th>Notes</th></tr></thead><tbody>
 {rows}</tbody></table>
-</div></body></html>
+<div id="rr-download" hidden>
+<h3>Download for offline use</h3>
+<p>All the versions above are available as one archive: <a id="rr-download-link"><b>rustreference.tar.gz</b></a>
+(<span id="rr-download-size"></span>).</p>
+<p>Unpack it anywhere, for example with <code>tar -xzf rustreference.tar.gz</code>, and open
+<code>rustreference/index.html</code> in a browser. It works straight from the disk, without a web server
+or network connection.</p>
+</div>
+</div>
+<script>
+// download.js (written by `rustref publish --archive`) holds the archive's name and sizes;
+// without it (e.g. in the unpacked copy) the download section stays hidden.
+function rrShowDownload() {{
+  var d = window.RR_DOWNLOAD;
+  if (!d) return;
+  function mb(n) {{ return n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.round(n / 1e3) + " kB"; }}
+  document.getElementById("rr-download-link").href = d.file;
+  document.getElementById("rr-download-size").textContent =
+    mb(d.bytes) + " download; " + mb(d.unpacked) + " and " + d.files.toLocaleString("en-US") + " files once unpacked";
+  document.getElementById("rr-download").hidden = false;
+}}
+</script>
+<script src="download.js" onload="rrShowDownload()"></script>
+</body></html>
 "#
     );
     fs::write(dir.join("versions.html"), list)?;
