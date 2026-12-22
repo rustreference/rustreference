@@ -33,11 +33,24 @@ for 2015). Add more with `--also beta`, `--also 1.75` and so on. `--check` runs 
 checker on every site and fails if a link is broken.
 
 `.github/workflows/pages.yml` runs this on GitHub Actions and deploys the result to GitHub
-Pages whenever a tag starting with `v` is pushed (`git tag v1.0.0 && git push origin v1.0.0`),
+Pages whenever a tag starting with `v` is pushed (`git tag v1.100.1 && git push origin v1.100.1`),
 or when started by hand from the Actions tab. Before the first run, set
-**Settings → Pages → Build and deployment → Source** to **GitHub Actions**. Each run uses the
-Rust release that is stable at that moment, so tagging again after a Rust release updates the
-site. The published site is about 180 MB.
+**Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The published site
+is about 180 MB.
+
+The same workflow also runs every day. It asks `rustref outdated` whether the current stable
+Rust release (or a new edition) is newer than what the live site was built from, and rebuilds
+only then, so a new Rust release appears on the site the morning after it ships. You can run
+the same check locally: `rustref outdated https://USER.github.io/REPO` or `rustref outdated site`.
+GitHub switches off scheduled workflows in repositories with no activity for 60 days; the
+scheduled run re-enables itself through the API each day to prevent that.
+
+Every scheduled or hand-started run that publishes tags the commit it built with the Rust
+version the site opens by default, so `v1.101.0` marks the code that produced the site for
+Rust 1.101.0 (`git tag -n` lists them with their messages). A tag that already exists is left
+alone, so a later rebuild for the same Rust release does not move it. These tags do not start
+another run. To rebuild by hand, prefer the Actions tab over pushing a tag of your own, so
+that `v` tags keep meaning Rust versions.
 
 ## What you get
 
@@ -88,6 +101,7 @@ rustref build <VERSION> [-o DIR] [--include-unstable] [--include-arch] [--exclud
 rustref resolve <VERSION>    # show which artifacts a version maps to
 rustref versions             # current stable/beta/nightly and the known editions
 rustref publish [-o DIR] [--also VERSION]... [--no-editions] [--check]
+rustref outdated <URL|DIR>     # is a published site behind the current stable release?
 rustref index <DIR>          # rebuild DIR's index.html, versions.html and versions.js
 rustref check <DIR> [-v]     # verify every internal link and #anchor of a generated site
 ```
@@ -106,9 +120,10 @@ Global options:
 
 * **New releases** need no changes: `rustref build stable` finds them through the official
   channel manifests.
-* **New editions** are picked up from the Edition Guide's table of contents. Until the
-  edition is stable it is marked "upcoming". Its first stable release goes in `builtin()` in
-  `src/editions.rs`, or you can pass `--edition-start 2027=1.NN`.
+* **New editions** need no changes either. When the release notes announce one ("The 2027
+  Edition is now stable"), rustref adds it, starting at that release, and `publish` adds the
+  previous edition's last release to the version menu. Before that, an edition described in the
+  Edition Guide is shown as "upcoming". `--edition-start 2027=1.NN` overrides the detection.
 * **New library modules** appear on module and crate pages automatically. Until they are
   added to a category in `src/catalog.rs`, the main page lists them under "Other modules".
 * **New rustdoc JSON fields** only matter if a renamed field breaks rendering. The accessors in

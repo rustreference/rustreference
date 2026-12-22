@@ -119,7 +119,7 @@ impl Fetcher {
     }
 
     /// GET a URL. `Ok(None)` for 404/403 (dist returns 403 for missing keys).
-    fn get(&self, url: &str) -> Result<Option<Vec<u8>>> {
+    pub fn get(&self, url: &str) -> Result<Option<Vec<u8>>> {
         if self.offline {
             bail!("offline mode: {url} is not in the cache");
         }

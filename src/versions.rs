@@ -146,3 +146,36 @@ documentation as it stood for that edition.</p>
     fs::write(dir.join("index.html"), index)?;
     Ok(entries.len())
 }
+
+/// The default (latest stable) version of a published site.
+pub struct Deployed {
+    pub rust: String,
+    pub edition: u32,
+}
+
+/// Reads `versions.js` from a published site, given as a URL or a local directory.
+/// `Ok(None)` when there is no such site (yet).
+pub fn deployed(f: &crate::dist::Fetcher, site: &str) -> Result<Option<Deployed>> {
+    let text = if site.starts_with("http://") || site.starts_with("https://") {
+        let url = format!("{}/versions.js", site.trim_end_matches('/'));
+        match f.get(&url)? {
+            Some(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
+            None => return Ok(None),
+        }
+    } else {
+        match fs::read_to_string(Path::new(site).join("versions.js")) {
+            Ok(t) => t,
+            Err(_) => return Ok(None),
+        }
+    };
+    let json = text.split_once('=').map(|(_, j)| j.trim().trim_end_matches(';')).unwrap_or("");
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(json) else { return Ok(None) };
+    let default = v["default"].as_str().unwrap_or("");
+    let Some(site) = v["sites"].as_array().and_then(|s| s.iter().find(|s| s["dir"] == default)) else {
+        return Ok(None);
+    };
+    Ok(Some(Deployed {
+        rust: site["rust"].as_str().unwrap_or("").to_string(),
+        edition: site["edition"].as_u64().unwrap_or(0) as u32,
+    }))
+}

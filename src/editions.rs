@@ -74,6 +74,24 @@ impl EditionTable {
             .unwrap_or(2015)
     }
 
+    /// Adds editions whose stabilization RELEASES.md announces ("The 2024 Edition is now
+    /// stable.", "This version marks the release of the 2018 edition") but the table does
+    /// not list yet, starting at the release that announced them. Returns what was added.
+    pub fn detect_from_releases(&mut self, releases: &[Release]) -> Vec<Edition> {
+        let mut added = vec![];
+        let mut ordered: Vec<&Release> = releases.iter().collect();
+        ordered.sort_by_key(|r| r.version);
+        for r in ordered {
+            for year in announced_editions(&r.body) {
+                if self.get(year).is_none() {
+                    self.set(year, r.version);
+                    added.push(Edition { year, start: r.version });
+                }
+            }
+        }
+        added
+    }
+
     /// Editions described by an Edition Guide that the table does not know yet are
     /// added as "upcoming" (start version unknown: after the target release).
     pub fn discover(&mut self, guide: Option<&Book>, target: Version) {
@@ -345,4 +363,65 @@ pub fn pages(inp: &EditionInput) -> Vec<(String, Frame)> {
 
 fn guide_node(guide: Option<&Book>, year: u32) -> Option<&crate::books::TocNode> {
     guide?.toc.iter().find(|n| edition_year(&n.title) == Some(year))
+}
+
+/// Edition years a release-notes body announces as stabilized.
+fn announced_editions(body: &str) -> Vec<u32> {
+    let mut years = vec![];
+    for line in body.lines() {
+        let l = line.to_ascii_lowercase();
+        for (i, _) in l.match_indices("20") {
+            let Some(y) = l.get(i..i + 4).and_then(|s| s.parse::<u32>().ok()) else { continue };
+            let boundary = |c: Option<char>| c.map(|c| !c.is_ascii_alphanumeric()).unwrap_or(true);
+            if !boundary(l[..i].chars().last()) || !boundary(l[i + 4..].chars().next()) {
+                continue;
+            }
+            let announces = [
+                format!("the {y} edition is now stable"),
+                format!("rust {y} is now stable"),
+                format!("the {y} edition of rust is now stable"),
+                format!("release of the {y} edition"),
+                format!("stabilize the {y} edition"),
+            ]
+            .iter()
+            .any(|p| l.contains(p.as_str()));
+            if announces && !years.contains(&y) {
+                years.push(y);
+            }
+        }
+    }
+    years
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_edition_announcements() {
+        assert_eq!(announced_editions("- [The 2024 Edition is now stable.](https://x)"), vec![2024]);
+        assert_eq!(announced_editions("- 🎉 [This version marks the release of the 2018 edition of Rust.][54057] 🎉"), vec![2018]);
+        assert_eq!(announced_editions("- [Stabilize the 2027 edition](https://x)"), vec![2027]);
+        assert!(announced_editions("- [Stabilize `#![feature(let_chains)]` in the 2024 edition.](https://x)").is_empty());
+        assert!(announced_editions("- [Fix the doctest-merging feature of the 2024 Edition.](https://x)").is_empty());
+    }
+}
+
+#[cfg(test)]
+mod real_notes {
+    use super::*;
+
+    /// Set RR_RELEASES_MD to a RELEASES.md to check detection against the real history.
+    #[test]
+    fn detects_known_editions_from_release_notes() {
+        let Ok(path) = std::env::var("RR_RELEASES_MD") else { return };
+        let md = std::fs::read_to_string(path).unwrap();
+        let mut t = EditionTable { list: vec![] };
+        let found: Vec<(u32, String)> =
+            t.detect_from_releases(&crate::releases::parse(&md)).iter().map(|e| (e.year, e.start.short())).collect();
+        for e in EditionTable::builtin().list.iter().filter(|e| e.year > 2015) {
+            assert!(found.contains(&(e.year, e.start.short())), "expected Rust {} at {}, found {found:?}", e.year, e.start.short());
+        }
+        assert_eq!(found.len(), 3, "unexpected editions in {found:?}");
+    }
 }

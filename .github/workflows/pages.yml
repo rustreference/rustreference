@@ -1,6 +1,15 @@
-# Publishes the reference site to GitHub Pages whenever a version tag (v1.0.0, v2026.12, ...)
-# is pushed. The site holds the latest stable Rust release (opened by default) plus the last
-# release of each older edition, selectable from the version menu on every page.
+# Publishes the reference site to GitHub Pages. The site holds the latest stable Rust release
+# (opened by default) plus the last release of each older edition, selectable from the version
+# menu on every page.
+#
+# It runs:
+#   - every day on a schedule: rebuilds only if a new stable Rust release (or edition) has
+#     come out since the published site was built;
+#   - when started by hand from the Actions tab: always rebuilds;
+#   - when a tag starting with v is pushed: always rebuilds.
+#
+# Scheduled and hand-started runs tag the commit they published with the Rust version the
+# site opens by default: v1.101.0 means "the site whose default version is Rust 1.101.0".
 #
 # One-time setup: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
 name: Publish to GitHub Pages
@@ -9,11 +18,13 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+  schedule:
+    # Daily at 06:17 UTC. Rust releases go out around 15:00 UTC on Thursdays, so a new
+    # release is picked up the next morning.
+    - cron: "17 6 * * *"
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -22,6 +33,14 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+      # Lets the scheduled run re-enable itself; see the last step of this job.
+      actions: write
+    outputs:
+      publish: ${{ steps.decide.outputs.publish }}
+      stable: ${{ steps.check.outputs.stable }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,30 +48,92 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      # Rust toolchain artifacts (rustdoc JSON, rust-docs) for past releases never change;
-      # keep them between runs. Moving channels (stable, beta, nightly) are re-checked anyway.
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/rustref
-          key: rustref-downloads-${{ github.run_id }}
-          restore-keys: rustref-downloads-
-
       - name: Build rustref
         run: cargo build --release --locked
 
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      # Compare the current stable Rust release with the one the live site was built from.
+      - name: Check for a new Rust release
+        id: check
+        run: ./target/release/rustref outdated "${{ steps.pages.outputs.base_url }}"
+
+      - name: Decide whether to publish
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          OUTDATED: ${{ steps.check.outputs.outdated }}
+          REASON: ${{ steps.check.outputs.reason }}
+        run: |
+          if [ "$EVENT" != "schedule" ] || [ "$OUTDATED" = "true" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "Publishing ($EVENT): $REASON" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing to do: $REASON" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Toolchain artifacts (rustdoc JSON, rust-docs) for past releases never change; keep
+      # them between runs, keyed by the stable release they were downloaded for.
+      - uses: actions/cache@v4
+        if: steps.decide.outputs.publish == 'true'
+        with:
+          path: ~/.cache/rustref
+          key: rustref-downloads-${{ steps.check.outputs.stable }}
+          restore-keys: rustref-downloads-
+
       - name: Generate the site
+        if: steps.decide.outputs.publish == 'true'
         run: ./target/release/rustref publish --out site --check
 
       - uses: actions/upload-pages-artifact@v3
+        if: steps.decide.outputs.publish == 'true'
         with:
           path: site
 
+      # GitHub turns off scheduled workflows after 60 days without repository activity.
+      # Re-enabling the workflow through the API resets that timer.
+      - name: Keep the daily schedule enabled
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/${{ github.repository }}/actions/workflows/pages.yml/enable"
+
   deploy:
     needs: build
+    if: needs.build.outputs.publish == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      # To create the version tag.
+      contents: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+      # Record which Rust release this deployment documents by default: tag the commit
+      # that was built as v<Rust version>, e.g. v1.101.0. A tag that already exists is
+      # left where it is. (Tags created with the workflow's own token do not start
+      # another run of this workflow.)
+      - name: Tag the commit with the Rust version
+        if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: v${{ needs.build.outputs.stable }}
+          RUST: ${{ needs.build.outputs.stable }}
+        run: |
+          if gh api "repos/$REPO/git/ref/tags/$TAG" > /dev/null 2>&1; then
+            echo "Tag $TAG already exists; left unchanged." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          tag_sha=$(gh api "repos/$REPO/git/tags" \
+            -f tag="$TAG" -f type=commit -f object="$GITHUB_SHA" \
+            -f message="Site published with Rust $RUST as the default version" --jq .sha)
+          gh api "repos/$REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$tag_sha" > /dev/null
+          echo "Tagged $GITHUB_SHA as $TAG." >> "$GITHUB_STEP_SUMMARY"

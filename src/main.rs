@@ -92,6 +92,10 @@ enum Cmd {
         #[arg(long)]
         no_releases: bool,
     },
+    /// Tell whether a published site (URL or directory) is behind the current stable Rust.
+    /// Prints outdated=true|false, stable=..., deployed=...; under GitHub Actions the same
+    /// lines are appended to $GITHUB_OUTPUT
+    Outdated { site: String },
     /// Show which artifacts a version resolves to, without building
     Resolve { version: String },
     /// List the known editions and the current stable, beta and nightly versions
@@ -125,6 +129,19 @@ fn main() -> Result<()> {
     let mut table = editions::EditionTable::builtin();
     for spec in &cli.edition_start {
         table.apply_override(spec)?;
+    }
+    // Learn about editions newer than the built-in table from the release notes.
+    let releases_md = match &cli.cmd {
+        Cmd::Build { no_releases: false, releases_file: Some(p), .. } => Some(std::fs::read_to_string(p)?),
+        Cmd::Build { no_releases: false, .. } | Cmd::Publish { no_releases: false, .. } | Cmd::Versions | Cmd::Outdated { .. } => {
+            site::latest_releases_md(&fetcher)
+        }
+        _ => None,
+    };
+    if let Some(md) = releases_md {
+        for e in table.detect_from_releases(&releases::parse(&md)) {
+            eprintln!("Found Rust {} in the release notes (stable since {})", e.year, e.start.short());
+        }
     }
     match cli.cmd {
         Cmd::Build { version, out, include_unstable, include_arch, exclude, json_dir, docs_dir, releases_file, no_releases } => {
@@ -222,6 +239,28 @@ fn main() -> Result<()> {
         Cmd::Check { dir, verbose } => {
             if !check::run(&dir, verbose)? {
                 std::process::exit(1);
+            }
+            Ok(())
+        }
+        Cmd::Outdated { site } => {
+            let stable = dist::resolve(&fetcher, &dist::Request::parse("stable")?, &table)?;
+            let edition = table.edition_of(stable.version);
+            let deployed = versions::deployed(&fetcher, &site)?;
+            let (outdated, reason) = match &deployed {
+                None => (true, "no published site found".to_string()),
+                Some(d) if d.rust != stable.label => (true, format!("Rust {} has been released", stable.label)),
+                Some(d) if d.edition != edition => (true, format!("Rust {edition} is now the newest edition")),
+                Some(_) => (false, "the published site is current".to_string()),
+            };
+            let lines = format!(
+                "outdated={outdated}\nstable={}\ndeployed={}\nreason={reason}\n",
+                stable.label,
+                deployed.as_ref().map(|d| d.rust.as_str()).unwrap_or("none")
+            );
+            print!("{lines}");
+            if let Some(path) = std::env::var_os("GITHUB_OUTPUT") {
+                use std::io::Write;
+                std::fs::OpenOptions::new().append(true).create(true).open(path)?.write_all(lines.as_bytes())?;
             }
             Ok(())
         }

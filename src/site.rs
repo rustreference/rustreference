@@ -477,3 +477,15 @@ fn newest_cached_releases(cache: &Path) -> Option<String> {
         .or(files.last())
         .and_then(|p| fs::read_to_string(p).ok())
 }
+
+/// The newest RELEASES.md: the main branch (cached per day), else any cached copy.
+pub fn latest_releases_md(f: &Fetcher) -> Option<String> {
+    let today = dist::fmt_date(dist::now_days());
+    match f.cached_text(
+        "https://raw.githubusercontent.com/rust-lang/rust/main/RELEASES.md",
+        &format!("releases/main-{today}.md"),
+    ) {
+        Ok(Some(t)) => Some(t),
+        _ => newest_cached_releases(&f.cache),
+    }
+}
