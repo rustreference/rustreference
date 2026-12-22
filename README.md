@@ -41,7 +41,7 @@ is about 180 MB.
 The same workflow also runs every day. It asks `rustref outdated` whether the current stable
 Rust release (or a new edition) is newer than what the live site was built from, and rebuilds
 only then, so a new Rust release appears on the site the morning after it ships. You can run
-the same check locally: `rustref outdated https://USER.github.io/REPO` or `rustref outdated site`.
+the same check locally: `rustref outdated https://rustreference.org` or `rustref outdated site`.
 GitHub switches off scheduled workflows in repositories with no activity for 60 days; the
 scheduled run re-enables itself through the API each day to prevent that.
 
