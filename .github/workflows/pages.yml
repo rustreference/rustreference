@@ -5,7 +5,8 @@
 # It runs:
 #   - every day on a schedule: rebuilds only if a new stable Rust release (or edition) has
 #     come out since the published site was built;
-#   - when started by hand from the Actions tab: always rebuilds;
+#   - when started by hand from the Actions tab: always rebuilds, unless "only if outdated"
+#     is ticked, which makes it act exactly like the daily run (useful to test the check);
 #   - when a tag starting with v is pushed: always rebuilds.
 #
 # Scheduled and hand-started runs tag the commit they published with the Rust version the
@@ -18,6 +19,11 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      only_if_outdated:
+        description: "Act like the daily run: publish only if a newer Rust release is out"
+        type: boolean
+        default: false
   schedule:
     # Daily at 06:17 UTC. Rust releases go out around 15:00 UTC on Thursdays, so a new
     # release is picked up the next morning.
@@ -63,10 +69,16 @@ jobs:
         id: decide
         env:
           EVENT: ${{ github.event_name }}
+          ONLY_IF_OUTDATED: ${{ inputs.only_if_outdated }}
           OUTDATED: ${{ steps.check.outputs.outdated }}
           REASON: ${{ steps.check.outputs.reason }}
         run: |
-          if [ "$EVENT" != "schedule" ] || [ "$OUTDATED" = "true" ]; then
+          if [ "$EVENT" = "schedule" ] || [ "$ONLY_IF_OUTDATED" = "true" ]; then
+            check=true
+          else
+            check=false
+          fi
+          if [ "$check" = "false" ] || [ "$OUTDATED" = "true" ]; then
             echo "publish=true" >> "$GITHUB_OUTPUT"
             echo "Publishing ($EVENT): $REASON" >> "$GITHUB_STEP_SUMMARY"
           else
