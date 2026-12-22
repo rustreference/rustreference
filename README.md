@@ -15,9 +15,29 @@ cargo build --release
 ./target/release/rustref build nightly-2026-12-01
 ```
 
-Open `site/index.html` (a list of all generated versions) or the `index.html` of one
-version. The site is plain HTML and CSS with a small search script. It works from
-`file://` or from any static web server.
+Open `site/index.html`. It opens the newest stable version you have generated; the version
+menu in every page header switches to any other generated version (grouped by edition) and
+keeps you on the same page. `site/versions.html` lists them all. The site is plain HTML and
+CSS with a small script for search and the version menu. It works from `file://` or from any
+static web server.
+
+## Publishing
+
+```sh
+./target/release/rustref publish --out site --check
+```
+
+builds what a public site needs: the latest stable release, which `index.html` opens, plus the
+last release of every older edition (today 1.84.1 for Rust 2021, 1.55.0 for 2018 and 1.30.1
+for 2015). Add more with `--also beta`, `--also 1.75` and so on. `--check` runs the link
+checker on every site and fails if a link is broken.
+
+`.github/workflows/pages.yml` runs this on GitHub Actions and deploys the result to GitHub
+Pages whenever a tag starting with `v` is pushed (`git tag v1.0.0 && git push origin v1.0.0`),
+or when started by hand from the Actions tab. Before the first run, set
+**Settings → Pages → Build and deployment → Source** to **GitHub Actions**. Each run uses the
+Rust release that is stable at that moment, so tagging again after a Rust release updates the
+site. The published site is about 180 MB.
 
 ## What you get
 
@@ -67,7 +87,8 @@ rustref build <VERSION> [-o DIR] [--include-unstable] [--include-arch] [--exclud
                         [--json-dir DIR] [--docs-dir DIR] [--releases-file FILE] [--no-releases]
 rustref resolve <VERSION>    # show which artifacts a version maps to
 rustref versions             # current stable/beta/nightly and the known editions
-rustref index <DIR>          # rebuild DIR/index.html, the list of generated versions
+rustref publish [-o DIR] [--also VERSION]... [--no-editions] [--check]
+rustref index <DIR>          # rebuild DIR's index.html, versions.html and versions.js
 rustref check <DIR> [-v]     # verify every internal link and #anchor of a generated site
 ```
 
@@ -112,7 +133,7 @@ Global options:
 | `src/editions.rs` | edition pages |
 | `src/site.rs` | build orchestration |
 | `src/check.rs` | link checker |
-| `src/versions.rs` | the multi-version index |
+| `src/versions.rs` | the multi-version index, redirect and version-menu data |
 | `assets/` | stylesheet and search script, embedded into the binary |
 
 ## License of generated content

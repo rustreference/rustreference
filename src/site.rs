@@ -298,6 +298,8 @@ pub fn build(f: &Fetcher, res: &Resolved, cfg: &BuildConfig) -> Result<()> {
         "rust": res.label, "version": res.version.to_string(), "date": res.date,
         "json": res.json_label, "format_version": format_version,
         "approximated": site.approximated, "include_unstable": cfg.include_unstable,
+        "channel": match res.channel { dist::Channel::Stable => "stable", dist::Channel::Beta => "beta", dist::Channel::Nightly => "nightly" },
+        "edition": site.edition,
     });
     write(&cfg.out, "rustref.json", &serde_json::to_string_pretty(&meta)?)?;
     eprintln!("Done in {:.1}s: {}", t0.elapsed().as_secs_f64(), cfg.out.join("index.html").display());

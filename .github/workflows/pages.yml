@@ -1,0 +1,58 @@
+# Publishes the reference site to GitHub Pages whenever a version tag (v1.0.0, v2026.12, ...)
+# is pushed. The site holds the latest stable Rust release (opened by default) plus the last
+# release of each older edition, selectable from the version menu on every page.
+#
+# One-time setup: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+name: Publish to GitHub Pages
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      # Rust toolchain artifacts (rustdoc JSON, rust-docs) for past releases never change;
+      # keep them between runs. Moving channels (stable, beta, nightly) are re-checked anyway.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/rustref
+          key: rustref-downloads-${{ github.run_id }}
+          restore-keys: rustref-downloads-
+
+      - name: Build rustref
+        run: cargo build --release --locked
+
+      - name: Generate the site
+        run: ./target/release/rustref publish --out site --check
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

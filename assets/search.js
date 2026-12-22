@@ -93,3 +93,62 @@
     });
   });
 })();
+
+// Version selector. When this site sits in a directory next to other generated versions
+// (see `rustref publish`), ../versions.js lists them; the "Rust 1.NN" tab then becomes a
+// drop-down, grouped by edition, that opens the same page in the chosen version.
+(function () {
+  "use strict";
+  var root = window.RR_ROOT || "";
+  var page = window.RR_PAGE || "index.html";
+
+  function go(dir) {
+    var target = root + "../" + dir + "/" + page;
+    var fallback = root + "../" + dir + "/index.html";
+    if (!/^https?:$/.test(location.protocol) || !window.fetch) { location.href = target; return; }
+    fetch(target, { method: "HEAD" })
+      .then(function (r) { location.href = r.ok ? target : fallback; })
+      .catch(function () { location.href = fallback; });
+  }
+
+  function build() {
+    var data = window.RR_VERSIONS, tab = document.getElementById("rr-version");
+    if (!data || !tab || !data.sites || data.sites.length < 2) return;
+    var here = location.pathname.replace(/\/+$/, "");
+    var sel = document.createElement("select");
+    sel.className = "rr-tab rr-tab-sel rr-version-select";
+    sel.setAttribute("aria-label", "Rust version");
+    var groups = {};
+    data.sites.forEach(function (s) {
+      var key = s.channel === "stable" ? "Rust " + s.edition : "Pre-release";
+      if (!groups[key]) {
+        groups[key] = document.createElement("optgroup");
+        groups[key].label = key;
+        sel.appendChild(groups[key]);
+      }
+      var o = document.createElement("option");
+      o.value = s.dir;
+      o.textContent = "Rust " + s.rust + (s.dir === data.default ? " (latest)" : "");
+      groups[key].appendChild(o);
+      // Identify our own site by its directory name in the URL.
+      if (here.indexOf("/" + s.dir + "/") >= 0) o.selected = true;
+    });
+    var all = document.createElement("option");
+    all.value = "";
+    all.textContent = "All versions\u2026";
+    sel.appendChild(all);
+    sel.addEventListener("change", function () {
+      if (sel.value) go(sel.value);
+      else location.href = root + "../versions.html";
+    });
+    tab.parentNode.replaceChild(sel, tab);
+  }
+
+  var s = document.createElement("script");
+  s.src = root + "../versions.js";
+  s.onload = function () {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build);
+    else build();
+  };
+  document.head.appendChild(s);
+})();

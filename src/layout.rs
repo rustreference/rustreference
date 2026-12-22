@@ -68,7 +68,7 @@ pub fn render_page(url: &str, site: &SiteInfo, f: &Frame) -> String {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} - rustreference (Rust {ver})</title>
 <link rel="stylesheet" href="@/static/style.css">
-<script>window.RR_ROOT = "@/";</script>
+<script>window.RR_ROOT = "@/"; window.RR_PAGE = "{page}";</script>
 <script src="@/static/search.js" defer></script>
 </head>
 <body>
@@ -79,7 +79,7 @@ pub fn render_page(url: &str, site: &SiteInfo, f: &Frame) -> String {
   </div>
   <div id="rr-head-second">
     <div class="rr-tabs"><span class="rr-tab rr-tab-sel">Page</span><a class="rr-tab" href="@/editions/index.html">Editions</a><a class="rr-tab" href="@/releases/index.html">Releases</a></div>
-    <div class="rr-tabs rr-right"><span class="rr-tab rr-tab-sel">Rust {ver}</span><span class="rr-tab">Rust {edition}</span><a class="rr-tab" href="@/about.html">About</a></div>
+    <div class="rr-tabs rr-right"><span class="rr-tab rr-tab-sel" id="rr-version">Rust {ver}</span><a class="rr-tab" href="@/editions/rust-{edition}.html">Rust {edition}</a><a class="rr-tab" href="@/about.html">About</a></div>
   </div>
 </div>
 <div id="rr-content">
@@ -100,6 +100,7 @@ pub fn render_page(url: &str, site: &SiteInfo, f: &Frame) -> String {
 </html>
 "##,
         title = esc(&f.title),
+        page = esc(url),
         ver = esc(&site.version_short),
         edition = site.edition,
         heading = f.heading,

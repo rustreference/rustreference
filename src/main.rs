@@ -66,6 +66,32 @@ enum Cmd {
         #[arg(long)]
         no_releases: bool,
     },
+    /// Build the published multi-version site: the latest stable release, the last release
+    /// of every older edition, and any --also versions, side by side in one directory whose
+    /// index.html opens the latest stable version
+    Publish {
+        /// Output directory
+        #[arg(short, long, default_value = "site")]
+        out: PathBuf,
+        /// Also build these versions (repeatable), e.g. --also beta --also 1.75
+        #[arg(long, value_name = "VERSION")]
+        also: Vec<String>,
+        /// Build only the latest stable release (plus --also), not one per older edition
+        #[arg(long)]
+        no_editions: bool,
+        /// Run the link checker on every site and fail if a link is broken
+        #[arg(long)]
+        check: bool,
+        /// Also document unstable APIs in nightly builds
+        #[arg(long)]
+        include_unstable: bool,
+        /// Include core::arch / std::arch intrinsics
+        #[arg(long)]
+        include_arch: bool,
+        /// Skip release notes (no request to GitHub)
+        #[arg(long)]
+        no_releases: bool,
+    },
     /// Show which artifacts a version resolves to, without building
     Resolve { version: String },
     /// List the known editions and the current stable, beta and nightly versions
@@ -105,15 +131,10 @@ fn main() -> Result<()> {
             let req = dist::Request::parse(&version)?;
             let res = dist::resolve(&fetcher, &req, &table)?;
             let out = out.unwrap_or_else(|| PathBuf::from("site").join(format!("rust-{}", res.label)));
-            let mut exclude = exclude;
-            if !include_arch {
-                exclude.push("core::arch::*".into());
-                exclude.push("std::arch::*".into());
-            }
             let cfg = site::BuildConfig {
                 out: out.clone(),
                 include_unstable,
-                exclude,
+                exclude: with_arch(exclude, include_arch),
                 json_dir,
                 docs_dir,
                 releases_file,
@@ -127,6 +148,52 @@ fn main() -> Result<()> {
                     if n > 1 {
                         eprintln!("Updated {} ({n} versions)", parent.join("index.html").display());
                     }
+                }
+            }
+            Ok(())
+        }
+        Cmd::Publish { out, also, no_editions, check, include_unstable, include_arch, no_releases } => {
+            let stable = dist::resolve(&fetcher, &dist::Request::parse("stable")?, &table)?;
+            let current = table.edition_of(stable.version);
+            let mut wanted = vec![stable];
+            if !no_editions {
+                // The last release of each older edition, newest first.
+                for e in table.list.iter().rev().filter(|e| e.year < current) {
+                    wanted.push(dist::resolve(&fetcher, &dist::Request::parse(&e.year.to_string())?, &table)?);
+                }
+            }
+            for v in &also {
+                wanted.push(dist::resolve(&fetcher, &dist::Request::parse(v)?, &table)?);
+            }
+            let mut seen = std::collections::HashSet::new();
+            wanted.retain(|r| seen.insert(r.label.clone()));
+            eprintln!("Publishing {} version(s) to {}: {}", wanted.len(), out.display(),
+                wanted.iter().map(|r| r.label.as_str()).collect::<Vec<_>>().join(", "));
+            let mut dirs = vec![];
+            for res in &wanted {
+                let dir = out.join(format!("rust-{}", res.label));
+                let cfg = site::BuildConfig {
+                    out: dir.clone(),
+                    include_unstable: include_unstable && res.channel == dist::Channel::Nightly,
+                    exclude: with_arch(vec![], include_arch),
+                    json_dir: None,
+                    docs_dir: None,
+                    releases_file: None,
+                    no_releases,
+                    editions: table.clone(),
+                };
+                site::build(&fetcher, res, &cfg)?;
+                dirs.push(dir);
+            }
+            let n = versions::write_index(&out)?;
+            eprintln!("{} opens Rust {} ({n} versions listed in versions.html)", out.join("index.html").display(), wanted[0].label);
+            if check {
+                let mut ok = true;
+                for d in &dirs {
+                    ok &= check::run(d, false)?;
+                }
+                if !ok {
+                    anyhow::bail!("broken links found");
                 }
             }
             Ok(())
@@ -171,4 +238,13 @@ fn main() -> Result<()> {
             Ok(())
         }
     }
+}
+
+/// Unless asked for, leave out the thousands of platform intrinsics.
+fn with_arch(mut exclude: Vec<String>, include_arch: bool) -> Vec<String> {
+    if !include_arch {
+        exclude.push("core::arch::*".into());
+        exclude.push("std::arch::*".into());
+    }
+    exclude
 }
