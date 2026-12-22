@@ -1,0 +1,204 @@
+/* rustreference — a cppreference-like look for Rust documentation */
+
+html, body { margin: 0; padding: 0; }
+body {
+  background: #fff;
+  color: #000;
+  font-family: "DejaVu Sans", "DejaVuSans", Arial, "Liberation Sans", sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+}
+a { color: #0645ad; text-decoration: none; }
+a:visited { color: #0b0080; }
+a:hover { text-decoration: underline; }
+code, pre, kbd, tt, .t-mono {
+  font-family: "DejaVu Sans Mono", "DejaVuSansMono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 1em;
+}
+
+/* ---- header ---------------------------------------------------------- */
+#rr-head { max-width: 1060px; margin: 0 auto; padding: 0 10px; }
+#rr-head-first { display: flex; align-items: flex-end; justify-content: space-between; height: 46px; }
+#rr-logo { font-size: 26px; letter-spacing: -0.5px; color: #000; padding-bottom: 2px; }
+#rr-logo:hover { text-decoration: none; }
+.rr-logo-main { color: #dea584; font-weight: bold; }
+.rr-logo-dom { color: #444; }
+#rr-search { position: relative; margin-bottom: 4px; }
+#rr-search-input {
+  width: 260px; padding: 3px 6px; font-size: 13px;
+  border: 1px solid #aaa; border-radius: 0; background: #fff;
+}
+#rr-search-results {
+  display: none; position: absolute; right: 0; top: 26px; z-index: 100;
+  width: 520px; max-height: 520px; overflow-y: auto;
+  background: #fff; border: 1px solid #aaa; box-shadow: 0 2px 6px rgba(0,0,0,.2);
+}
+#rr-search-results a { display: block; padding: 3px 8px; color: #000; border-bottom: 1px solid #eee; }
+#rr-search-results a:hover, #rr-search-results a.sel { background: #eaf3ff; text-decoration: none; }
+#rr-search-results .k { float: right; color: #888; font-size: 11px; }
+#rr-search-results .p { font-family: "DejaVu Sans Mono", monospace; }
+#rr-search-results .none { padding: 6px 8px; color: #888; }
+
+#rr-head-second {
+  display: flex; justify-content: space-between;
+  border-bottom: 1px solid #a7d7f9; margin-top: 4px;
+}
+.rr-tabs { display: flex; }
+.rr-tab {
+  display: block; padding: 4px 10px 3px; font-size: 12px; color: #0645ad;
+  background: linear-gradient(#fff, #eef4fb); border: 1px solid #a7d7f9; border-bottom: none;
+  margin-right: 2px;
+}
+.rr-tab-sel { background: #fff; color: #333; }
+.rr-right .rr-tab { margin-right: 0; margin-left: 2px; }
+
+/* ---- content box ------------------------------------------------------- */
+#rr-content {
+  max-width: 1040px; margin: 0 auto; padding: 12px 20px 24px;
+  border: 1px solid #a7d7f9; border-top: none; background: #fff;
+}
+.rr-banner {
+  background: #fff8e1; border: 1px solid #e6c870; padding: 6px 10px; margin-bottom: 10px; font-size: 12px;
+}
+h1.firstHeading {
+  font-size: 1.9em; font-weight: normal; margin: 0 0 6px; padding: 0 0 2px;
+  border-bottom: 1px solid #aaa; font-family: "DejaVu Sans", Arial, sans-serif; line-height: 1.3;
+  word-wrap: break-word;
+}
+h1.firstHeading .rr-ns { color: #555; }
+h2, h3, h4, h5, h6 { color: #000; font-weight: bold; margin: 1em 0 .4em; }
+h2 { font-size: 1.5em; font-weight: normal; border-bottom: 1px solid #aaa; }
+h3 { font-size: 1.2em; border-bottom: 1px solid #ccc; padding-bottom: 1px; }
+h4 { font-size: 1.05em; }
+h5, h6 { font-size: 1em; }
+p { margin: .4em 0 .6em; }
+ul, ol { margin: .3em 0 .5em 1.8em; padding: 0; }
+li { margin-bottom: .1em; }
+table { border-collapse: collapse; }
+#mw-content-text table:not([class]) { border: 1px solid #aaa; margin: .5em 0; }
+#mw-content-text table:not([class]) th, #mw-content-text table:not([class]) td { border: 1px solid #aaa; padding: 3px 6px; }
+#mw-content-text table:not([class]) th { background: #f2f2f2; }
+blockquote { margin: .5em 1.5em; padding-left: .8em; border-left: 3px solid #ddd; color: #333; }
+hr { border: none; border-top: 1px solid #ccc; }
+
+/* ---- navbar (breadcrumbs) ------------------------------------------------ */
+.t-navbar {
+  display: flex; flex-wrap: wrap; align-items: stretch;
+  border: 1px solid #ccc; background: #f8f8f8; margin: 4px 0 12px; font-size: 12px;
+}
+.t-navbar-head { padding: 3px 8px; white-space: nowrap; }
+.t-navbar-root { font-weight: bold; }
+.t-navbar-sep { width: 1px; background: #ccc; }
+
+/* ---- declaration box ------------------------------------------------------ */
+.t-dcl-begin { width: 100%; margin: 6px 0 10px; border-collapse: collapse; }
+.t-dcl-begin .t-dsc-header td { padding: 2px 4px; color: #333; font-size: 12px; }
+.t-dcl-begin .t-dsc-header td code { color: #000; }
+.t-dcl td { vertical-align: top; padding: 2px 4px; border-top: 1px solid #eee; }
+.t-dcl-code { width: 100%; }
+pre.decl { margin: 0; padding: 0; background: none; border: none; white-space: pre-wrap; word-break: break-word; }
+.t-dcl-nopad { white-space: nowrap; color: #333; padding-left: 10px !important; }
+.t-dcl-rev { white-space: nowrap; text-align: right; }
+.t-dcl:target { background: #fff6d0; }
+
+/* ---- description tables ---------------------------------------------------- */
+.t-dsc-begin { width: 100%; margin: 4px 0 8px; border-collapse: collapse; }
+.t-dsc td { vertical-align: top; padding: 3px 6px 3px 4px; border-bottom: 1px solid #eee; }
+.t-dsc > td:first-child { width: 32%; min-width: 180px; }
+.t-dsc:target { background: #fff6d0; }
+.t-dsc-member-div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
+.t-dsc-member-div code { font-weight: normal; }
+.t-dsc-header td { padding: 8px 4px 2px; font-weight: bold; color: #222; border-bottom: 1px solid #ccc; }
+.t-dsc-hitem td { padding: 3px 4px; font-weight: bold; background: #f2f2f2; border-bottom: 1px solid #ccc; }
+.t-mark { color: #666; font-size: 11px; }
+.t-mark-rev { font-size: 11px; color: #3a8a3a; white-space: nowrap; }
+.t-mark-rev.t-deprecated { color: #b33; }
+.t-mark-rev.t-unstable { color: #a06000; }
+.t-mark-rev.t-edition { color: #5050c0; }
+.t-dsc-sep td { height: 6px; border: none; }
+
+/* inline doc text inside tables */
+.t-dsc p { margin: 0; }
+
+/* ---- code ----------------------------------------------------------------- */
+code { background: #f6f6f6; padding: 0 2px; }
+a code { color: inherit; }
+pre.code {
+  background: #f9f9f9; border: 1px solid #ddd; padding: 6px 8px; margin: .5em 0 .8em;
+  overflow-x: auto; line-height: 1.35;
+}
+pre.code code, pre.decl code { background: none; padding: 0; }
+.t-example-label { font-size: 11px; color: #666; margin-bottom: -4px; }
+.kw { color: #0000dd; }
+.prim { color: #0000dd; }
+.ty { color: #2a6b7c; }
+a.ty, a.prim { color: #0645ad; }
+.gen { color: #6a3e9e; }
+.str { color: #008000; }
+.com, .doccom { color: #808080; font-style: italic; }
+.num { color: #000080; }
+.mac { color: #7a4a00; }
+.attr { color: #6b6b00; }
+.lt { color: #b05000; }
+.fnname { color: #000; font-weight: bold; }
+.var { color: #000; }
+
+/* ---- docs prose ----------------------------------------------------------- */
+.rr-docs h3, .rr-docs h4 { margin-top: 1.1em; }
+.rr-docs img { max-width: 100%; }
+.rr-docs .warning, .rr-docs div.warning {
+  border-left: 4px solid #e0b000; background: #fffbe6; padding: 4px 10px; margin: .6em 0;
+}
+.rr-deprecated {
+  border: 1px solid #e0a0a0; background: #fff0f0; padding: 4px 10px; margin: 6px 0;
+}
+.rr-unstable {
+  border: 1px solid #e6c870; background: #fffbe6; padding: 4px 10px; margin: 6px 0;
+}
+.rr-aliases { font-size: 12px; color: #444; }
+
+/* ---- main page grid ------------------------------------------------------- */
+.rr-mainpage-top { text-align: center; font-size: 13px; margin: 6px 0 12px; }
+.rr-mainpage-top a { margin: 0 4px; }
+.rr-mainpage { display: flex; gap: 18px; }
+.rr-mainpage > div { flex: 1; min-width: 0; }
+.rr-box { margin-bottom: 14px; }
+.rr-box-title { font-weight: bold; font-size: 1.05em; border-bottom: 1px solid #ccc; margin-bottom: 3px; }
+.rr-box-body { font-size: 12px; line-height: 1.55; }
+.rr-box-body .rr-sub { color: #555; }
+.rr-box-body a { white-space: nowrap; }
+.rr-box-body code { background: none; padding: 0; }
+@media (max-width: 760px) { .rr-mainpage { flex-direction: column; } }
+
+/* ---- language/edition guide pages (re-rendered mdBook) --------------------- */
+.rr-book .rule, .rr-book .rule-link { font-size: 10px; color: #999; }
+.rr-book div.rule { float: right; margin-left: 8px; }
+.rr-book .footnote-definition { font-size: 12px; }
+.rr-book .header { color: inherit; }
+.rr-book table { border: 1px solid #aaa; margin: .5em 0; }
+.rr-book table th, .rr-book table td { border: 1px solid #aaa; padding: 3px 6px; }
+.rr-book table th { background: #f2f2f2; }
+.rr-book .grammar-container, .rr-book .railroad-container { overflow-x: auto; }
+.rr-book .grammar-text { font-family: "DejaVu Sans Mono", monospace; white-space: pre-wrap; }
+.rr-book .grammar-railroad { display: none; }
+.rr-book .warning { border-left: 4px solid #e0b000; background: #fffbe6; padding: 4px 10px; margin: .6em 0; }
+.rr-book .edition-note, .rr-book .history { border-left: 4px solid #8080d0; background: #f3f3ff; padding: 4px 10px; margin: .6em 0; }
+.rr-book .boring { display: none; }
+.rr-book-nav { display: flex; justify-content: space-between; margin-top: 20px; padding-top: 6px; border-top: 1px solid #ccc; font-size: 12px; }
+.rr-toc { columns: 2; font-size: 12px; }
+.rr-toc ol { margin-left: 1.4em; }
+
+/* ---- editions/releases -------------------------------------------------------- */
+table.rr-grid { border: 1px solid #aaa; margin: .5em 0 1em; }
+table.rr-grid th, table.rr-grid td { border: 1px solid #aaa; padding: 3px 7px; vertical-align: top; }
+table.rr-grid th { background: #f2f2f2; text-align: left; }
+table.rr-grid tr.rr-current td { background: #f4fff0; }
+details.rr-fold { margin: 2px 0 6px; }
+details.rr-fold summary { cursor: pointer; color: #0645ad; }
+.rr-apilist { columns: 2; font-size: 12px; margin: 4px 0 8px 1.4em; }
+.rr-apilist li { break-inside: avoid; }
+.rr-release-notes h3 { font-size: 1.1em; }
+
+/* ---- footer ---------------------------------------------------------------- */
+#rr-footer { max-width: 1040px; margin: 0 auto; padding: 8px 20px 30px; font-size: 11px; color: #555; }
+#rr-footer p { margin: 2px 0; }
