@@ -151,7 +151,11 @@ Global options:
 | `src/versions.rs` | the multi-version index, redirect and version-menu data |
 | `assets/` | stylesheet and search script, embedded into the binary |
 
-## License of generated content
+## License
+
+The rustref source code is released under the MIT License; see [LICENSE](LICENSE).
+
+### Generated content
 
 Generated pages contain documentation from the Rust project, © The Rust Project Developers,
 dual-licensed under Apache-2.0 and MIT. The footer of every page says so.
